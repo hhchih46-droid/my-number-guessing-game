@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>🎯 Guess The Number — by b.chihab</title>
+<style>
+    body {
+        background-color: #0f1724;
+        color: #cbd5e1;
+        font-family: Arial, sans-serif;
+        text-align: center;
+        margin: 0;
+        padding: 20px;
+    }
+    h1 {
+        color: #7dd3fc;
+        font-size: 28px;
+        margin-bottom: 20px;
+    }
+    #game-container {
+        background-color: #071029;
+        padding: 20px;
+        border-radius: 10px;
+        display: inline-block;
+        width: 400px;
+    }
+    input[type=number] {
+        font-size: 20px;
+        width: 80px;
+        text-align: center;
+    }
+    button {
+        font-size: 16px;
+        padding: 8px 12px;
+        margin: 5px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        color: white;
+    }
+    #check-btn { background-color: #06b6d4; }
+    #reset-btn { background-color: #ef4444; }
+    #hint-btn { background-color: #f59e0b; }
+    #quit-btn { background-color: #64748b; }
+    #result { margin: 15px 0; font-size: 18px; }
+    #attempts { color: #94a3b8; }
+    canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
+    #footer { color:#64748b; font-size:12px; margin-top:10px; }
+</style>
+</head>
+<body>
+
+<h1>🎯 Guess The Number — by b.chihab</h1>
+
+<div id="game-container">
+    <p>ادخل رقم بين 1 و 100:</p>
+    <input type="number" id="guess-input" min="1" max="100">
+    <button id="check-btn">تحقق</button>
+    
+    <div id="result">خمن رقماً بين 1 و 100</div>
+    <div id="attempts">Attempts: 0</div>
+
+    <div>
+        <button id="reset-btn">🔁 إعادة لعبة</button>
+        <button id="hint-btn">❓ اعطني تلميح</button>
+        <button id="quit-btn">⛔ خروج</button>
+    </div>
+</div>
+
+<p id="footer">© 2025 b.chihab — كل الحقوق محفوظة</p>
+
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+// ======= إعداد اللعبة =======
+let NUMBER_MIN = 1;
+let NUMBER_MAX = 100;
+let target = 0;
+let attempts = 0;
+
+const input = document.getElementById('guess-input');
+const resultDiv = document.getElementById('result');
+const attemptsDiv = document.getElementById('attempts');
+const confettiCanvas = document.getElementById('confetti-canvas');
+const ctx = confettiCanvas.getContext('2d');
+
+function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ======= مؤثر Confetti =======
+let particles = [];
+let confettiRunning = false;
+
+function startConfetti() {
+    confettiRunning = true;
+    particles = [];
+    for (let i=0; i<60; i++) {
+        particles.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * 200,
+            vx: (Math.random() - 0.5) * 6,
+            vy: Math.random() * -3 - 2,
+            size: Math.random()*8 + 4,
+            color: ['#ef4444','#f97316','#f59e0b','#10b981','#60a5fa','#a78bfa'][Math.floor(Math.random()*6)]
+        });
+    }
+    animateConfetti();
+}
+
+function animateConfetti() {
+    if (!confettiRunning) return;
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    particles.forEach(p => {
+        p.vy += 0.25;
+        p.x += p.vx;
+        p.y += p.vy;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, 2*Math.PI);
+        ctx.fill();
+    });
+    particles = particles.filter(p => p.y < window.innerHeight);
+    if (particles.length > 0) {
+        requestAnimationFrame(animateConfetti);
+    } else {
+        confettiRunning = false;
+    }
+}
+
+// ======= اللعبة =======
+function newGame() {
+    target = Math.floor(Math.random()*(NUMBER_MAX-NUMBER_MIN+1)) + NUMBER_MIN;
+    attempts = 0;
+    attemptsDiv.textContent = `Attempts: ${attempts}`;
+    resultDiv.textContent = "خمن رقماً بين 1 و 100";
+    input.value = '';
+    input.disabled = false;
+    document.getElementById('check-btn').disabled = false;
+}
+
+function showHint(guess) {
+    let diff = Math.abs(target - guess);
+    if (diff === 0) return "ممتاز!";
+    else if (diff <= 3) return "قريب جداً 🔥";
+    else if (diff <= 8) return "قريب 🙂";
+    else if (diff <= 20) return "معقول";
+    else return "بعيد ❄";
+}
+
+function checkGuess() {
+    let val = parseInt(input.value);
+    if (isNaN(val)) { alert("ادخل رقم صحيح!"); return; }
+    if (val < NUMBER_MIN || val > NUMBER_MAX) { alert(`ادخل رقم بين ${NUMBER_MIN} و ${NUMBER_MAX}`); return; }
+    
+    attempts++;
+    attemptsDiv.textContent = `Attempts: ${attempts}`;
+
+    if (val < target) {
+        resultDiv.textContent = `📉 أقل من الهدف — ${showHint(val)}`;
+        resultDiv.style.color = "#facc15";
+    } else if (val > target) {
+        resultDiv.textContent = `📈 أكبر من الهدف — ${showHint(val)}`;
+        resultDiv.style.color = "#fb7185";
+    } else {
+        resultDiv.textContent = `🎉 صحيح! الرقم هو ${target}`;
+        resultDiv.style.color = "#34d399";
+        input.disabled = true;
+        document.getElementById('check-btn').disabled = true;
+        alert(`مبروك! خمنت الرقم في ${attempts} محاولة(ات). لعبة من تصميم b.chihab`);
+        startConfetti();
+    }
+}
+
+// ======= الأحداث =======
+document.getElementById('check-btn').addEventListener('click', checkGuess);
+input.addEventListener('keypress', e => { if (e.key==='Enter') checkGuess(); });
+document.getElementById('reset-btn').addEventListener('click', newGame);
+document.getElementById('hint-btn').addEventListener('click', () => {
+    let val = parseInt(input.value);
+    if (!isNaN(val)) alert(`فرق تقريبي: ${Math.abs(target-val)} — لعبة من تصميم b.chihab`);
+    else alert("ادخل رقم لتلقي تلميح");
+});
+document.getElementById('quit-btn').addEventListener('click', () => window.close());
+
+// بداية اللعبة
+newGame();
+</script>
+
+</body>
+</html>
